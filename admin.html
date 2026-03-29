@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | BakeryBliss</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 p-6 md:p-12">
+    <div class="container mx-auto max-w-5xl">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10">
+            <h1 class="text-3xl font-bold text-gray-800">System <span class="text-orange-500">Admin</span></h1>
+            <div class="flex items-center gap-4">
+                <div class="bg-white px-8 py-4 rounded-3xl shadow-sm border border-orange-200 text-center">
+                    <p class="text-xs text-gray-400 font-bold uppercase">Omzet Masuk</p>
+                    <p id="revenue-text" class="text-3xl font-black text-green-600">Rp 0</p>
+                </div>
+                <button onclick="window.location.reload()" class="bg-red-50 text-red-500 px-6 py-2 rounded-xl font-bold text-sm border border-red-100">Logout Panel</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                <div class="flex items-center gap-2 mb-6">
+                    <i class="fa-solid fa-boxes-stacked text-orange-500"></i>
+                    <h2 class="font-bold text-xl">Update Stok</h2>
+                </div>
+                <div class="space-y-4">
+                    <select id="p-name" class="w-full p-4 rounded-xl bg-gray-50 outline-none border border-gray-200 focus:ring-2 focus:ring-orange-300 transition">
+                    </select>
+                    <input type="number" id="p-qty" placeholder="Masukkan Jumlah Stok" class="w-full p-4 rounded-xl bg-gray-50 outline-none border border-gray-200 focus:ring-2 focus:ring-orange-300 transition">
+                    <button onclick="saveStock()" class="w-full bg-[#111827] text-white py-4 rounded-xl font-bold hover:bg-gray-800 transition shadow-lg">Simpan Perubahan</button>
+                    
+                    <div class="pt-6">
+                        <button onclick="resetRevenue()" class="w-full text-red-400 hover:text-red-600 text-xs font-bold transition">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Reset Omzet Harian
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-2 bg-white rounded-[2rem] shadow-sm overflow-hidden border border-gray-100">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 text-gray-400 text-xs uppercase letter tracking-wider">
+                        <tr>
+                            <th class="p-6">Produk</th>
+                            <th class="p-6 text-center">Stok</th>
+                            <th class="p-6 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body" class="divide-y divide-gray-50">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            { id: 1, name: "Nastar Wisman", price: 85000 },
+            { id: 2, name: "Choco Cashew", price: 75000 },
+            { id: 3, name: "Kastengel Keju", price: 90000 },
+            { id: 4, name: "Putri Salju", price: 70000 },
+            { id: 5, name: "Sagu Keju", price: 65000 },
+            { id: 6, name: "Cookies Almond", price: 80000 },
+            { id: 7, name: "Lidah Kucing", price: 60000 },
+            { id: 8, name: "Red Velvet", price: 85000 },
+            { id: 9, name: "Matcha Brownie", price: 95000 },
+            { id: 10, name: "Palm Cheese", price: 75000 },
+            { id: 11, name: "Semprit Jadul", price: 55000 },
+            { id: 12, name: "Brownies Panggang", price: 120000 }
+        ];
+
+        function initDropdown() {
+            const select = document.getElementById('p-name');
+            select.innerHTML = products.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+        }
+
+        function loadData() {
+            // Ambil data stok yang tersimpan
+            let inventory = JSON.parse(localStorage.getItem('umkm_inventory')) || {};
+            const revenue = localStorage.getItem('umkm_revenue') || 0;
+            
+            // Update Tampilan Omzet
+            document.getElementById('revenue-text').innerText = `Rp ${parseInt(revenue).toLocaleString('id-ID')}`;
+            
+            const body = document.getElementById('admin-table-body');
+            body.innerHTML = '';
+
+            products.forEach(p => {
+                // LOGIKA PENTING: Jika di inventory belum ada (undefined), paksa jadi 0
+                const qty = (inventory[p.name] !== undefined) ? inventory[p.name] : 0;
+                
+                const isLow = qty < 5;
+                
+                body.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-6 font-semibold text-gray-700">${p.name}</td>
+                        <td class="p-6 text-center">
+                            <span class="bg-gray-100 px-4 py-2 rounded-lg font-bold ${isLow ? 'text-red-500' : 'text-gray-700'}">
+                                ${qty}
+                            </span>
+                        </td>
+                        <td class="p-6 text-center">
+                            <span class="text-[10px] font-black uppercase tracking-widest ${isLow ? 'text-orange-500' : 'text-green-500'}">
+                                ${isLow ? '⚠️ Stok Tipis' : '✅ Aman'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function saveStock() {
+            const name = document.getElementById('p-name').value;
+            const qtyInput = document.getElementById('p-qty').value;
+            
+            if(qtyInput === "") return alert("Masukkan jumlah stok!");
+
+            let inventory = JSON.parse(localStorage.getItem('umkm_inventory')) || {};
+            inventory[name] = parseInt(qtyInput);
+            
+            localStorage.setItem('umkm_inventory', JSON.stringify(inventory));
+            loadData(); // Langsung refresh tampilan
+            document.getElementById('p-qty').value = '';
+        }
+
+        function resetRevenue() {
+            if(confirm("Hapus data omzet hari ini?")) {
+                localStorage.setItem('umkm_revenue', 0);
+                loadData();
+            }
+        }
+
+        // Jalankan saat startup
+        initDropdown();
+        loadData();
+
+        // Cek data setiap 3 detik untuk sinkronisasi antar tab
+        setInterval(loadData, 3000);
+    </script>
+</body>
+</html>
